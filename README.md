@@ -23,6 +23,7 @@ Generates API traffic against a **VAMPI** (Vulnerable API) training instance to
 | `run_baseline_hourly.sh` | Hourly runner for the baseline scripts. |
 | `requirements.txt` | Python dependencies. |
 | `vampi_openapi3.yml` | The VAMPI API spec (reference for endpoints). |
+| `vampi-openapi.json` | The same spec as JSON (14 operations), for tools that want an OpenAPI JSON upload. |
 | `README.md` | This file. |
 
 ## Prerequisites
