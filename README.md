@@ -172,3 +172,16 @@ Both prefer the repo `.venv` if it exists, else fall back to system `python3`.
 - The protected endpoints (`/me`, book reads, cross-user password/email
   changes, `DELETE` as non-admin) correctly return `401` on this instance; the
   scripts report that honestly rather than forcing a "finding".
+
+## Ongoing learning
+
+Every `run_baseline_hourly.sh` run ends by calling `run_learning_slice.sh`, which
+sends a small batch of new consumers (default 25, set `LEARN_CONSUMERS` to change)
+so the API keeps learning. Each consumer is a fresh signup + login with its own
+public client IP and token. Log: `logs/learning_slice.log`.
+
+To run one batch by hand:
+
+```
+./run_learning_slice.sh 25
+```
