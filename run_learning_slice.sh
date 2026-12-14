@@ -9,7 +9,7 @@ N="${1:-${LEARN_CONSUMERS:-25}}"
 PY=python3; [ -x .venv/bin/python3 ] && PY=.venv/bin/python3
 CFG=vampi_config_learning_slice.yaml; mkdir -p logs
 sed -e 's/^  findings: true/  findings: false/' -e 's/^  warmup: false/  warmup: true/' \
-    -e "s/^  consumers: [0-9]*/  consumers: $N/" -e 's/^  threads: [0-9]*/  threads: 4/' \
+    -e "s/^  consumers: [0-9]*/  consumers: $N/" -e 's/^  threads: [0-9]*/  threads: 2/' \
     vampi_config.yaml > "$CFG"
 { echo "$(date '+%F %T') learning slice: $N new consumers"
   "$PY" vampi_traffic.py --config "$CFG" 2>&1 | grep -E "^warmup\."; } >> logs/learning_slice.log

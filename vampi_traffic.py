@@ -84,6 +84,19 @@ def auth_call(base, method, path, username, password, hdrs, tout, **kw):
         return None
 
 
+SENSITIVE = os.environ.get("VAMPI_INCLUDE_SENSITIVE", "0") == "1"
+_ADMIN = {}
+
+
+def admin_token(base, tout):
+    """Admin login, cached for 50 s (VAmPI tokens live tokentimetolive=60 s)."""
+    if _ADMIN.get("tok") and time.time() - _ADMIN["t"] < 50:
+        return _ADMIN["tok"]
+    tok = vm.login(base, "admin", "pass1", vm.consumer_headers(0), tout)
+    _ADMIN.update(tok=tok, t=time.time())
+    return tok
+
+
 # ── WARMUP: realistic multi-consumer traffic for the learning period ─────────
 def one_consumer_journey(idx, base, tout):
     username = vm.rand_username("warm")
@@ -119,10 +132,28 @@ def one_consumer_journey(idx, base, tout):
         vm.bump("warmup.users", get("/users/v1"))
         vm.bump("warmup.own_user", get(f"/users/v1/{username}"))
         vm.bump("warmup.books_list", get("/books/v1"))
-        vm.bump("warmup.book_add", post("/books/v1", {"book_title": book, "secret": vm.rand_password()}))
-        vm.bump("warmup.own_book", get(f"/books/v1/{book}"))
+        added_book = random.random() < 0.3   # books can't be deleted in VAmPI; keep /books/v1 small
+        if added_book:
+            vm.bump("warmup.book_add", post("/books/v1", {"book_title": book, "secret": vm.rand_password()}))
+            vm.bump("warmup.own_book", get(f"/books/v1/{book}"))
         if idx % 5 == 0:
             vm.bump("warmup.email", put(f"/users/v1/{username}/email", {"email": f"{username}_new@mail.com"}))
+        if random.random() < 0.3:
+            vm.bump("warmup.password", put(f"/users/v1/{username}/password", {"password": vm.rand_password()}))
+        if SENSITIVE and random.random() < 0.1:
+            vm.bump("warmup.debug", get("/users/v1/_debug"))
+        # Admin removes most warmup accounts after their visit (GET /users/v1 lists
+        # every user, so an ever-growing table makes it slow; only the
+        # admin role may call DELETE /users/v1/{username}). /createdb is never
+        # called: it wipes the whole database.
+        # Never delete a user who owns a book: GET /books/v1 then fails with 500
+        # for everyone (VAmPI reads book.user.username of the missing owner).
+        if not added_book and random.random() < 0.7:
+            atok = admin_token(base, tout)
+            if atok:
+                r = requests.delete(f"{base}/users/v1/{username}",
+                                    headers=vm.auth_headers(atok, vm.consumer_headers(0)), timeout=tout)
+                vm.bump("warmup.user_delete", r.status_code)
     except requests.RequestException as e:
         vm.bump("warmup.error", str(type(e).__name__))
 
