@@ -9,3 +9,4 @@ __pycache__/
 *.bak
 *.bak-*
 *.bak.*
+vampi_config_learning.yaml

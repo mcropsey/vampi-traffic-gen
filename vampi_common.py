@@ -168,15 +168,24 @@ UAS = [
 ]
 
 
+def public_ip() -> str:
+    """Random globally-routable IPv4 (no private/reserved ranges). Sensors don't
+    count private 10.x addresses as distinct external consumers, so unauthenticated
+    endpoints (e.g. GET /users/v1) stayed at a flat consumer count."""
+    import ipaddress
+    while True:
+        ip = ipaddress.IPv4Address(random.randint(0x01000000, 0xDFFFFFFF))
+        if ip.is_global:
+            return str(ip)
+
+
 def consumer_headers(idx: int) -> Dict[str, str]:
     """Each consumer gets a distinct identity surface. Which of these the sensor
     actually counts as a 'consumer' depends on its config (source IP / token sub
     / api key) — vary all of them so at least one dimension lands."""
-    octet_a = (idx // 254) % 254 + 1
-    octet_b = idx % 254 + 1
     return {
         "User-Agent": random.choice(UAS),
-        "X-Forwarded-For": f"10.{octet_a}.{octet_b}.{random.randint(2, 250)}",
+        "X-Forwarded-For": public_ip(),
         "X-Api-Client": f"client-{idx:05d}",
     }
 
