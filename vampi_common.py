@@ -191,8 +191,10 @@ def consumer_headers(idx: int) -> Dict[str, str]:
 
 
 def rand_username(tag: str = "user") -> str:
-    n = "".join(random.choices(string.ascii_lowercase + string.digits, k=8))
-    return f"{tag}_{n}"
+    # Numeric on purpose: usernames appear in the path (/users/v1/{username}),
+    # and Noname folds numeric segments into one parameterized endpoint; random
+    # alphanumeric names became one inventory API each. tag kept for callers.
+    return str(random.randint(10**11, 10**12 - 1))
 
 
 def rand_email(username: str) -> str:
@@ -204,8 +206,8 @@ def rand_password() -> str:
 
 
 def rand_book_title(tag: str = "book") -> str:
-    n = "".join(random.choices(string.ascii_lowercase + string.digits, k=8))
-    return f"{tag}_{n}"
+    # Numeric for the same reason (/books/v1/{book_title}).
+    return str(random.randint(10**11, 10**12 - 1))
 
 
 def auth_headers(token: str, extra: Optional[dict] = None) -> Dict[str, str]:
